@@ -3,24 +3,348 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Soul Mirror Dive - Prototype</title>
+  <title>魂のミラー・ダイブ（Soul Mirror Dive）</title>
   <style>
+    :root {
+      --bg: #070b1a;
+      --panel: rgba(16, 24, 52, 0.85);
+      --line: rgba(145, 185, 255, 0.25);
+      --text: #eef3ff;
+      --muted: #9eb0db;
+      --accent: #7cf7d4;
+      --accent2: #ff8de2;
+      --gold: #ffd166;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, sans-serif;
-      background: #0b1021;
-      color: #f4f7ff;
-      display: grid;
-      place-items: center;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #17234d 0%, var(--bg) 65%);
+      color: var(--text);
       min-height: 100vh;
+      padding: 16px;
     }
-    .box { text-align: center; padding: 2rem; }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 9px 12px;
+      background: rgba(9, 14, 32, 0.9);
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      background: linear-gradient(135deg, #2b6cb0, #702459);
+      border: 1px solid rgba(255,255,255,0.22);
+      font-weight: 600;
+    }
+    button:hover { filter: brightness(1.12); }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(124, 247, 212, 0.14);
+      border: 1px solid rgba(124, 247, 212, 0.35);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+      border-radius: 14px;
+      background: #050814;
+      border: 1px solid var(--line);
+      touch-action: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .log {
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-height: 120px;
+      overflow: auto;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Soul Mirror Dive</h1>
-    <p>GitHub Pages 公開テスト中（ここにプロトタイプ本体を差し替え）</p>
+  <div class="app">
+    <div class="card">
+      <h1>魂のミラー・ダイブ（Soul Mirror Dive）</h1>
+      <p class="sub">直感と生年月日・干支・数秘から高次元キャラを自動生成し、赤ちゃんから鏡像宇宙へダイブ。昇天は終わりではなく転生。</p>
+      <div class="grid-form">
+        <label>生年月日
+          <input id="birthDate" type="date" value="1995-07-07" />
+        </label>
+        <label>好きな色
+          <select id="favColor">
+            <option value="#7cf7d4">ミント星雲</option>
+            <option value="#ff8de2">オーロラピンク</option>
+            <option value="#ffd166">ソーラーゴールド</option>
+            <option value="#7aa2ff">シリウスブルー</option>
+          </select>
+        </label>
+        <label>好きな形
+          <select id="favShape">
+            <option value="spiral">渦巻き</option>
+            <option value="crystal">結晶</option>
+            <option value="ring">リング</option>
+          </select>
+        </label>
+        <label>直感の数字
+          <input id="favNum" type="number" min="1" max="99" value="7" />
+        </label>
+      </div>
+      <div class="controls">
+        <button id="diveBtn">診断して赤ちゃんからダイブ</button>
+        <button id="reincarnateBtn" type="button">次の器へ転生（昇天テスト）</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hud">
+        <span id="soulTitle" class="badge">未生成</span>
+        <span id="statsText">転生: 0回 | 成長: 赤ちゃん | HP: 100 | メモリアル: 0</span>
+      </div>
+      <canvas id="stage" width="940" height="360"></canvas>
+      <div class="controls">
+        <button type="button" onclick="nudge(-24, 0)">← 左</button>
+        <button type="button" onclick="nudge(24, 0)">右 →</button>
+        <button type="button" onclick="nudge(0, -24)">↑ 上</button>
+        <button type="button" onclick="nudge(0, 24)">↓ 下</button>
+        <button type="button" id="pulseBtn">共鳴パルス（周囲を浄化）</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="log" id="log"></div>
+    </div>
   </div>
+
+  <script>
+    const ORIGINS = ["リラ星", "ビーナス", "シリウスB", "アンドロメダ鏡像宙域", "プレアデス層"];
+    const SPECIES = ["猫型ヒューマノイド", "タコ型パイロット", "光の妖精", "丸っこいロボ", "神様見習い", "星狐"];
+    const JOBS = ["白魔法使い", "戦闘機パイロット", "周波数チューナー", "お祭りナビゲーター", "次元料理人"];
+    const KANSHI = ["甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉","甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未","甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳","甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯","甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑","甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"];
+
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const logEl = document.getElementById("log");
+
+    let state = {
+      reincarnations: 0,
+      xp: 0,
+      hp: 100,
+      x: 230,
+      y: 180,
+      color: "#7cf7d4",
+      shape: "spiral",
+      profileText: "リラ星・猫型ヒューマノイド・白魔法使い",
+      memorials: [],
+      orbs: []
+    };
+
+    function pushLog(msg) {
+      const time = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+      logEl.innerHTML = `<div>[${time}] ${msg}</div>` + logEl.innerHTML;
+    }
+
+    function calcNumerology(dateStr, num) {
+      const digits = (dateStr + num).replace(/\D/g, "");
+      let sum = digits.split("").reduce((a, b) => a + Number(b), 0);
+      while (sum > 9 && sum !== 11 && sum !== 22 && sum !== 33) {
+        sum = String(sum).split("").reduce((a, b) => a + Number(b), 0);
+      }
+      return sum || 1;
+    }
+
+    function generateVessel(isReincarnation = false) {
+      const birth = document.getElementById("birthDate").value || "2000-01-01";
+      const favColor = document.getElementById("favColor").value;
+      const favShape = document.getElementById("favShape").value;
+      const favNum = Number(document.getElementById("favNum").value || 7);
+
+      const year = Number(birth.slice(0, 4)) || 2000;
+      const kanshi = KANSHI[((year - 4) % 60 + 60) % 60];
+      const lifePath = calcNumerology(birth, favNum + state.reincarnations * 3);
+      const seed = year + favNum * 13 + state.reincarnations * 37 + lifePath * 7;
+
+      const origin = ORIGINS[seed % ORIGINS.length];
+      const species = SPECIES[(seed >> 2) % SPECIES.length];
+      const job = JOBS[(seed >> 4) % JOBS.length];
+
+      state.color = favColor;
+      state.shape = favShape;
+      state.hp = 100;
+      state.xp = 0;
+      state.x = 180 + (seed % 140);
+      state.y = 90 + (seed % 180);
+      state.profileText = `${origin}の${species}（${job} / ${kanshi} / 数秘${lifePath}）`;
+      state.orbs = Array.from({ length: 8 }, (_, i) => ({
+        x: 60 + ((i * 73 + seed) % 340),
+        y: 45 + ((i * 59 + seed) % 270),
+        r: 7 + (i % 4),
+        kind: i % 3 === 0 ? "hazard" : "joy"
+      }));
+
+      pushLog((isReincarnation ? "【転生】前の器は昇天し、" : "【誕生】") + `${state.profileText} として赤ちゃんからスタート！`);
+      updateHud();
+    }
+
+    function stageName(xp) {
+      if (xp < 30) return "赤ちゃん";
+      if (xp < 80) return "幼年期";
+      if (xp < 150) return "覚醒期";
+      return "高次元体";
+    }
+
+    function updateHud() {
+      document.getElementById("soulTitle").textContent = state.profileText;
+      document.getElementById("statsText").textContent =
+        `転生: ${state.reincarnations}回 | 成長: ${stageName(state.xp)} (XP ${state.xp}) | HP: ${state.hp} | メモリアル: ${state.memorials.length}`;
+    }
+
+    function reincarnate() {
+      state.memorials.push({ x: state.x, y: state.y, color: state.color });
+      state.reincarnations += 1;
+      generateVessel(true);
+    }
+
+    function nudge(dx, dy) {
+      state.x = Math.max(24, Math.min(canvas.width / 2 - 24, state.x + dx));
+      state.y = Math.max(24, Math.min(canvas.height - 24, state.y + dy));
+
+      for (const orb of state.orbs) {
+        const dist = Math.hypot(orb.x - state.x, orb.y - state.y);
+        if (dist < 28) {
+          if (orb.kind === "joy") {
+            state.xp += 15;
+            orb.x = 50 + Math.random() * (canvas.width / 2 - 90);
+            orb.y = 40 + Math.random() * (canvas.height - 80);
+            pushLog("共鳴オーブを吸収！器が成長（+15 XP）。");
+          } else {
+            state.hp -= 25;
+            orb.x = 50 + Math.random() * (canvas.width / 2 - 90);
+            orb.y = 40 + Math.random() * (canvas.height - 80);
+            pushLog("鏡像ノイズに接触（-25 HP）。");
+            if (state.hp <= 0) {
+              reincarnate();
+              return;
+            }
+          }
+        }
+      }
+      updateHud();
+    }
+
+    function drawEntity(x, y, color, isMirror) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (isMirror) ctx.scale(-1, 1);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16 + Math.min(10, state.xp / 20), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#070b1a";
+      ctx.fillRect(-6, -4, 4, 4);
+      ctx.fillRect(3, -4, 4, 4);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 中央の次元の鏡
+      ctx.strokeStyle = "rgba(124, 247, 212, 0.5)";
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, 0);
+      ctx.lineTo(canvas.width / 2, canvas.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 前世の星のメモリアル（表＆鏡像）
+      for (const m of state.memorials) {
+        ctx.fillStyle = "rgba(255, 209, 102, 0.45)";
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
+        ctx.arc(canvas.width - m.x, m.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // オーブ（表＆鏡像反転）
+      for (const orb of state.orbs) {
+        ctx.fillStyle = orb.kind === "joy" ? "#7cf7d4" : "#ff5c8a";
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = orb.kind === "joy" ? "rgba(255, 92, 138, 0.55)" : "rgba(124, 247, 212, 0.55)";
+        ctx.beginPath();
+        ctx.arc(canvas.width - orb.x, orb.y, orb.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 自分＆完全鏡像
+      drawEntity(state.x, state.y, state.color, false);
+      drawEntity(canvas.width - state.x, state.y, "#ff8de2", true);
+
+      requestAnimationFrame(render);
+    }
+
+    document.getElementById("diveBtn").addEventListener("click", () => generateVessel(false));
+    document.getElementById("reincarnateBtn").addEventListener("click", reincarnate);
+    document.getElementById("pulseBtn").addEventListener("click", () => {
+      state.orbs.forEach(o => { o.kind = "joy"; });
+      state.xp += 10;
+      pushLog("共鳴パルス発動！鏡像ノイズがハッピーオーブに反転。");
+      updateHud();
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const targetX = px > canvas.width / 2 ? canvas.width - px : px;
+      nudge(targetX - state.x, py - state.y);
+    });
+
+    generateVessel(false);
+    render();
+  </script>
 </body>
 </html>
